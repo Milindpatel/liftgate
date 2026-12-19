@@ -1,0 +1,37 @@
+{
+  "name": "liftgate",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "tsc -b && npm run build -w @liftgate/web",
+    "lint": "oxlint --type-aware --deny-warnings && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc -b && tsc -p apps/web --noEmit && tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "test:unit": "vitest run packages",
+    "validate:stats": "tsc -b packages/engine && node packages/engine/dist/validate-stats.js",
+    "migrate": "node --env-file-if-exists=.env apps/server/dist/migrate.js",
+    "start:api": "node --env-file-if-exists=.env apps/server/dist/main.js",
+    "start:worker": "node --env-file-if-exists=.env apps/server/dist/worker-main.js",
+    "start": "node --env-file-if-exists=.env apps/server/dist/start.js",
+    "demo:seed": "node --env-file-if-exists=.env apps/server/dist/demo-seed.js",
+    "dev:web": "npm run dev -w @liftgate/web"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

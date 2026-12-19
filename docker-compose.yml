@@ -1,0 +1,59 @@
+x-app: &app
+  build: .
+  image: liftgate:local
+  environment: &env
+    DATABASE_URL: postgres://liftgate:liftgate@postgres:5432/liftgate
+    ADMIN_KEY: ${ADMIN_KEY:-dev-admin-key}
+    SDK_KEY: ${SDK_KEY:-dev-sdk-key}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: liftgate
+      POSTGRES_PASSWORD: liftgate
+      POSTGRES_DB: liftgate
+    volumes: ['pgdata:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U liftgate -h 127.0.0.1']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *app
+    command: node apps/server/dist/migrate.js
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *app
+    ports: ['127.0.0.1:8080:8080']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8080/readyz']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  worker:
+    <<: *app
+    command: node apps/server/dist/worker-main.js
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Opt-in: docker compose run --rm seed
+  seed:
+    <<: *app
+    profiles: [demo]
+    command: node apps/server/dist/demo-seed.js
+    environment:
+      <<: *env
+      API_URL: http://api:8080
+    depends_on:
+      api: { condition: service_healthy }
+      worker: { condition: service_started }
+
+volumes:
+  pgdata:
